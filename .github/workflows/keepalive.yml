@@ -1,0 +1,32 @@
+name: keepalive-commit
+# Test: does a commit pushed with GITHUB_TOKEN on the 1st of each month count
+# as repository activity for GitHub's 60-day inactivity rule?
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Commit now (test the commit step)'
+        type: boolean
+        default: false
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Commit once a month
+        run: |
+          if [ "$(date -u +%d)" = "01" ] || [ "${{ inputs.force }}" = "true" ]; then
+            date -u +%FT%TZ > status.txt
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add status.txt
+            git commit -m "keepalive: $(date -u +%F)"
+            git push
+            echo "committed $(date -u +%F)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "ran $(date -u +%F), no commit" >> "$GITHUB_STEP_SUMMARY"
+          fi
